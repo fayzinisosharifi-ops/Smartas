@@ -1,44 +1,51 @@
-name: Build APK
+name: Build APK (manual)
 
 on:
   push:
     branches: [main, master]
-  pull_request:
-    branches: [main, master]
-  workflow_dispatch: # можно запускать вручную из вкладки Actions
+  workflow_dispatch:
+
+env:
+  UV_PYTHON: "3.12"
+  FLET_CLI_NO_RICH_OUTPUT: "1"
+  PYTHONUTF8: "1"
 
 jobs:
-  build-apk:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      # ======================
-      # Официальный экшен Flet (самый надёжный способ)
-      # ======================
-      - name: Build APK
-        id: build
-        uses: flet-dev/flet-build-action@v1
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
         with:
-          target: apk
-          # Можно указать версию Python (рекомендуется 3.12)
-          runner-python-version: "3.12"
-          # Номер сборки (увеличивается автоматически)
-          build-number: ${{ github.run_number }}
-          # Дополнительные аргументы (по желанию)
-          # extra-args: "--split-per-abi --yes --verbose"
+          distribution: temurin
+          java-version: "17"
 
-      # ======================
-      # Загрузка готового APK
-      # ======================
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
+      - name: Setup uv (Python)
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      - name: Install Flet
+        run: uv tool install flet
+
+      - name: Build APK
+        run: |
+          uv run flet build apk --yes --verbose
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: app-apk
-          path: ${{ steps.build.outputs.archive-path }}
+          path: build/apk/**
           if-no-files-found: error
           retention-days: 14
-
