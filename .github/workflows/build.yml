@@ -1,46 +1,44 @@
-name: Build Android APK
+name: Build APK
 
 on:
-  workflow_dispatch:
   push:
-    branches: [ main, master ]
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch: # можно запускать вручную из вкладки Actions
 
 jobs:
-  build:
+  build-apk:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '17'
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: 'stable'
-
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-
-      - name: Install Flet
-        run: |
-          pip install --upgrade pip
-          pip install flet
-
+      # ======================
+      # Официальный экшен Flet (самый надёжный способ)
+      # ======================
       - name: Build APK
-        run: flet build apk
+        id: build
+        uses: flet-dev/flet-build-action@v1
+        with:
+          target: apk
+          # Можно указать версию Python (рекомендуется 3.12)
+          runner-python-version: "3.12"
+          # Номер сборки (увеличивается автоматически)
+          build-number: ${{ github.run_number }}
+          # Дополнительные аргументы (по желанию)
+          # extra-args: "--split-per-abi --yes --verbose"
 
+      # ======================
+      # Загрузка готового APK
+      # ======================
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Smartas-APK
-          path: build/apk/*.apk
+          name: app-apk
+          path: ${{ steps.build.outputs.archive-path }}
+          if-no-files-found: error
+          retention-days: 14
+
