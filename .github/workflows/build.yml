@@ -9,7 +9,7 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Chekout code
+      - name: Checkout code
         uses: actions/checkout@v4
 
       - name: Setup Python
@@ -21,16 +21,12 @@ jobs:
         run: |
           pip install --upgrade pip
           pip install flet
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
 
       - name: Build APK
         run: flet build apk
 
-      - name: Build APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Smartas-APK
-          path: build/apk*.apk
-          name: Smartas-APK
           path: build/apk/*.apk
-
